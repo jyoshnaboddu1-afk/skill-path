@@ -1,0 +1,318 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillPath - Learn & Grow</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5ff;color:#20294a}
+header{background:#172554;color:white;padding:18px 7%;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0;color:#a5b4fc}
+button{border:0;padding:11px 18px;border-radius:8px;background:#4f46e5;color:white;cursor:pointer;margin:4px}
+button:hover{background:#3730a3}
+section{display:none;padding:30px 7%;max-width:1100px;margin:auto}
+#home{display:block;text-align:center;padding-top:90px;min-height:75vh}
+.hero{background:linear-gradient(120deg,#172554,#4f46e5);color:white;padding:55px 20px;border-radius:20px}
+.hero h1{font-size:42px}
+input{display:block;width:100%;padding:13px;margin:12px 0;border:1px solid #ccd2e5;border-radius:8px}
+.panel,.card{background:white;padding:22px;border-radius:14px;margin:15px 0;box-shadow:0 3px 15px #17255412}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.card h3{color:#4f46e5}
+.stat{font-size:30px;font-weight:bold;color:#4f46e5}
+.option{display:block;width:100%;text-align:left;background:#eef0ff;color:#20294a;margin:10px 0}
+.option.selected{background:#4f46e5;color:white}
+.progress{height:10px;background:#ddd;border-radius:10px;margin:15px 0}
+.bar{height:10px;background:#4f46e5;width:0;border-radius:10px}
+footer{text-align:center;padding:25px;color:#777}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🎯 SkillPath</h2>
+<nav>
+<button onclick="show('home')">Home</button>
+<button onclick="show('login')">Login</button>
+<button onclick="show('register')">Register</button>
+<button onclick="logout()">Logout</button>
+</nav>
+</header>
+
+<section id="home">
+<div class="hero">
+<h1>Welcome to SkillPath</h1>
+<h2>Discover Your Skills. Build Your Future.</h2>
+<p>Learn new skills, test your knowledge and track your progress.</p>
+<button onclick="show('register')">Get Started</button>
+<button onclick="show('login')">Login</button>
+</div>
+<h2>Explore Your Learning Journey</h2>
+<div class="grid">
+<div class="card">📚<h3>Learn Skills</h3>Explore technical and soft skills.</div>
+<div class="card">📝<h3>Assessment</h3>Test your knowledge with 50 questions.</div>
+<div class="card">📊<h3>Progress</h3>Track your learning performance.</div>
+</div>
+</section>
+
+<section id="register">
+<div class="panel">
+<h2>Student Registration</h2>
+<input id="rname" placeholder="Full Name">
+<input id="remail" type="email" placeholder="Email">
+<input id="rpass" type="password" placeholder="Password">
+<button onclick="register()">Create Account</button>
+<p>Already registered? <a href="#" onclick="show('login')">Login</a></p>
+</div>
+</section>
+
+<section id="login">
+<div class="panel">
+<h2>Student Login</h2>
+<input id="lemail" type="email" placeholder="Email">
+<input id="lpass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>
+</section>
+
+<section id="dashboard">
+<h1>Student Dashboard 👋</h1>
+<div class="grid">
+<div class="card"><h3>Skills Added</h3><div class="stat" id="skillCount">0</div></div>
+<div class="card"><h3>Assessment Score</h3><div class="stat" id="score">0%</div></div>
+<div class="card"><h3>Questions</h3><div class="stat">50</div></div>
+</div>
+<div class="panel">
+<h2>Learning Snapshot</h2>
+<p>Welcome, <b id="studentName"></b></p>
+<p>Keep learning and improving your skills every day!</p>
+<button onclick="show('skills')">Explore Skills</button>
+<button onclick="show('assessment')">Start Assessment</button>
+</div>
+</section>
+
+<section id="skills">
+<h1>Explore & Add Skills</h1>
+<div class="grid" id="skillList"></div>
+<div class="panel">
+<h3>Add Your Own Skill</h3>
+<input id="customSkill" placeholder="Enter skill name">
+<button onclick="addCustomSkill()">Add Skill</button>
+</div>
+<button onclick="show('dashboard')">Back to Dashboard</button>
+</section>
+
+<section id="assessment">
+<div class="panel">
+<h2>Skill Assessment - 50 Questions</h2>
+<p id="questionNumber">Question 1 of 50</p>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<h3 id="question"></h3>
+<div id="options"></div>
+<button onclick="previous()">Previous</button>
+<button onclick="next()">Next</button>
+<button onclick="submitTest()">Submit Test</button>
+</div>
+</section>
+
+<section id="results">
+<div class="panel">
+<h1>Assessment Results 🎉</h1>
+<div class="stat" id="finalScore"></div>
+<p id="resultText"></p>
+<h3>Performance Analysis</h3>
+<p id="recommendation"></p>
+<button onclick="startTest()">Retake Assessment</button>
+<button onclick="show('dashboard')">Dashboard</button>
+</div>
+</section>
+
+<footer>© 2026 SkillPath | Learn • Assess • Grow</footer>
+
+<script>
+let users=JSON.parse(localStorage.getItem('spUsers')||'[]');
+let current=null;
+let skills=JSON.parse(localStorage.getItem('spSkills')||'[]');
+let lastScore=Number(localStorage.getItem('spScore')||0);
+
+function show(id){
+document.querySelectorAll('section').forEach(s=>s.style.display='none');
+document.getElementById(id).style.display='block';
+if(id==='dashboard')updateDashboard();
+if(id==='skills')renderSkills();
+}
+
+function register(){
+let name=rname.value.trim(),email=remail.value.trim(),pass=rpass.value;
+if(!name||!email||!pass)return alert('Please fill all fields');
+if(users.some(u=>u.email===email))return alert('Email already registered');
+users.push({name,email,pass});
+localStorage.setItem('spUsers',JSON.stringify(users));
+alert('Registration successful! Please login.');
+show('login');
+}
+
+function login(){
+let email=lemail.value.trim(),pass=lpass.value;
+let user=users.find(u=>u.email===email&&u.pass===pass);
+if(!user)return alert('Invalid email or password');
+current=user;
+localStorage.setItem('spCurrent',email);
+show('dashboard');
+}
+
+function logout(){
+current=null;
+localStorage.removeItem('spCurrent');
+show('home');
+}
+
+function updateDashboard(){
+let email=localStorage.getItem('spCurrent');
+current=users.find(u=>u.email===email);
+if(!current)return show('login');
+studentName.textContent=current.name;
+skillCount.textContent=skills.length;
+score.textContent=lastScore+'%';
+}
+
+let availableSkills=[
+'Python','Java','C Programming','C++','HTML','CSS',
+'JavaScript','Data Structures','SQL','Database',
+'Artificial Intelligence','Machine Learning',
+'Data Science','Communication','Problem Solving'
+];
+
+function renderSkills(){
+skillList.innerHTML='';
+availableSkills.forEach(s=>{
+let div=document.createElement('div');
+div.className='card';
+let h=document.createElement('h3');
+h.textContent=s;
+let b=document.createElement('button');
+b.textContent=skills.includes(s)?'Added':'Add Skill';
+b.disabled=skills.includes(s);
+b.onclick=()=>{skills.push(s);localStorage.setItem('spSkills',JSON.stringify(skills));renderSkills()};
+div.append(h,b);
+skillList.appendChild(div);
+});
+}
+
+function addCustomSkill(){
+let s=customSkill.value.trim();
+if(!s)return;
+if(!availableSkills.includes(s))availableSkills.push(s);
+if(!skills.includes(s))skills.push(s);
+localStorage.setItem('spSkills',JSON.stringify(skills));
+customSkill.value='';
+renderSkills();
+}
+
+/* 50-question assessment */
+const raw=[
+['Python is a programming language?',['Yes','No','Only HTML','None'],0],
+['Which keyword defines a function in Python?',['func','def','function','define'],1],
+['Which symbol starts a Python comment?',['//','#','/*','--'],1],
+['Which type stores True or False?',['int','str','bool','list'],2],
+['Which function displays output?',['input()','print()','show()','write()'],1],
+['Which collection is mutable?',['tuple','string','list','integer'],2],
+['Python files use which extension?',['.java','.py','.html','.cpp'],1],
+['Which keyword creates a loop?',['repeat','for','looping','cycle'],1],
+['Which function gets user input?',['scan()','input()','read()','get()'],1],
+['Which operator checks equality?',['=','==','!=','>='],1],
+['Java is primarily a?',['Programming language','Database','Browser','OS'],0],
+['Which keyword creates a class in Java?',['class','object','define','newclass'],0],
+['Java source files use?',['.py','.java','.js','.html'],1],
+['Which method starts a Java application?',['start()','main()','run()','begin()'],1],
+['Which keyword creates an object?',['class','new','this','make'],1],
+['Which type stores whole numbers?',['String','int','boolean','char'],1],
+['Java supports which concept?',['OOP','Only HTML','Only SQL','None'],0],
+['Which symbol ends a Java statement?',[':',';','.',','],1],
+['C language was developed by?',['Dennis Ritchie','James Gosling','Guido','Bjarne'],0],
+['C files commonly use?',['.java','.c','.py','.sql'],1],
+['Which function prints in C?',['print()','printf()','display()','echo()'],1],
+['Which function reads formatted input in C?',['scanf()','input()','read()','get()'],0],
+['Which header supports printf()?',['stdio.h','math.py','string.js','stdlib.java'],0],
+['Array indexing in C starts at?',['1','0','-1','2'],1],
+['Which symbol gets an address in C?',['*','&','%','#'],1],
+['Which data structure follows FIFO?',['Stack','Queue','Tree','Graph'],1],
+['Which data structure follows LIFO?',['Queue','Stack','Array','Graph'],1],
+['Which is a linear data structure?',['Tree','Graph','Array','Network'],2],
+['Which algorithm finds an item in sorted data efficiently?',['Binary search','Bubble sort','Linear search','DFS'],0],
+['Which structure has nodes and edges?',['Stack','Graph','Queue','Array'],1],
+['SQL stands for?',['Structured Query Language','Simple Question List','System Query Link','None'],0],
+['Which SQL command retrieves data?',['GET','SELECT','OPEN','FETCHALL'],1],
+['Which command inserts records?',['ADD','INSERT','CREATE','UPDATE'],1],
+['Which key uniquely identifies a row?',['Foreign key','Primary key','Duplicate key','Common key'],1],
+['Which SQL command changes existing data?',['UPDATE','SELECT','SHOW','READ'],0],
+['HTML is used to create?',['Web page structure','Database','Operating system','Compiler'],0],
+['Which tag creates a hyperlink?',['<link>','<a>','<href>','<url>'],1],
+['CSS is used for?',['Styling web pages','Database queries','Server hardware','Programming only'],0],
+['Which language adds interactivity to websites?',['SQL','JavaScript','CSS','XML'],1],
+['Which HTML tag creates a heading?',['<head>','<h1>','<title>','<headertext>'],1],
+['AI stands for?',['Artificial Intelligence','Automatic Internet','Applied Interface','Advanced Input'],0],
+['Machine Learning is a subset of?',['CSS','AI','HTML','SQL'],1],
+['Which is a supervised learning task?',['Classification','Random guessing','Manual typing','Formatting'],0],
+['Which data is used to train a model?',['Training data','CSS data','Image size','None'],0],
+['A chatbot is an example of?',['AI application','Database table','Compiler','Operating system'],0],
+['What is 5 + 7?',['10','11','12','13'],2],
+['What is 10 × 5?',['15','50','100','25'],1],
+['Find the next number: 2,4,6,8,?',['9','10','12','14'],1],
+['Which is the odd one out?',['Apple','Mango','Carrot','Banana'],2],
+['If all roses are flowers, a rose is a?',['Tree','Flower','Fruit','Animal'],1]
+];
+
+const questions=raw.map((q,i)=>({q:q[0],o:q[1],a:q[2]}));
+let answers=Array(50).fill(null),index=0;
+
+function startTest(){
+answers=Array(50).fill(null);
+index=0;
+show('assessment');
+renderQuestion();
+}
+
+function renderQuestion(){
+let q=questions[index];
+questionNumber.textContent='Question '+(index+1)+' of 50';
+question.textContent=q.q;
+bar.style.width=((index+1)/50*100)+'%';
+options.innerHTML='';
+q.o.forEach((opt,i)=>{
+let b=document.createElement('button');
+b.className='option'+(answers[index]===i?' selected':'');
+b.textContent=String.fromCharCode(65+i)+'. '+opt;
+b.onclick=()=>{answers[index]=i;renderQuestion()};
+options.appendChild(b);
+});
+}
+
+function next(){
+if(index<49){index++;renderQuestion()}
+}
+function previous(){
+if(index>0){index--;renderQuestion()}
+}
+
+function submitTest(){
+let attempted=answers.filter(a=>a!==null).length;
+if(attempted<50&&!confirm('You answered '+attempted+' out of 50 questions. Submit anyway?'))return;
+let correct=questions.filter((q,i)=>answers[i]===q.a).length;
+lastScore=Math.round(correct/50*100);
+localStorage.setItem('spScore',lastScore);
+finalScore.textContent=correct+' / 50 ('+lastScore+'%)';
+resultText.textContent='You attempted '+attempted+' questions and got '+correct+' correct answers.';
+recommendation.textContent=lastScore>=80?'Excellent! Continue with advanced learning.':lastScore>=50?'Good effort! Practice the topics where you made mistakes.':'Keep learning! Review the basics and try again.';
+show('results');
+}
+
+const saved=localStorage.getItem('spCurrent');
+if(saved){
+current=users.find(u=>u.email===saved);
+if(current)show('dashboard');
+}
+</script>
+</body>
+</html>
